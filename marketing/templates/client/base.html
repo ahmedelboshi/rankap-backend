@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta http-equiv="X-UA-Compatible" content="ie=edge">
+    <title>{% block title %}My App{% endblock %}</title>
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- Alpine.js (Include this script) -->
+    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+
+    <!-- Add any additional stylesheets or custom styles here -->
+    <style>
+        /* Custom Tailwind styles or overrides can go here */
+    </style>
+</head>
+<body class="bg-gray-100 dark:bg-gray-900 min-h-screen flex flex-col">
+
+    <!-- Main Content -->
+    <main class="container mx-auto flex-grow flex flex-col justify-center items-center py-8 text-gray-800 dark:text-white">
+        {% block content %}
+
+        {% endblock %}
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-blue-600 text-white py-4">
+        <div class="container mx-auto text-center">
+            <p>&copy; 2024 Rankap All Rights Reserved.</p>
+        </div>
+    </footer>
+
+    <!-- Add any additional scripts here -->
+    {% block scripts %}
+    {% endblock %}
+</body>
+</html>

@@ -1,0 +1,21 @@
+from rest_framework_simplejwt.views import (
+    TokenRefreshView,
+)
+from django.urls import path
+from .auth_views import RegisterView, LoginView
+from .marketing_views import LeadPointsListView,LeadPointDetailView
+
+
+marketing_urls=[
+    path('lead-points/', LeadPointsListView.as_view(), name='lead-points-list'),
+    path('lead-points/<uuid:pk>/', LeadPointDetailView.as_view(), name='lead-point-detail'),
+
+]
+
+urlpatterns = [
+    path('token/refresh/', TokenRefreshView.as_view(), name='token_refresh'),
+    path("login/",LoginView.as_view(),name="login"),
+    path("register/",RegisterView.as_view(),name="register"),
+]
+
+urlpatterns+=marketing_urls

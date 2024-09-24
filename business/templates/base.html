@@ -1,0 +1,39 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta http-equiv="X-UA-Compatible" content="ie=edge">
+    <title>{% block title %}My App{% endblock %}</title>
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- Add any additional stylesheets here -->
+    <style>
+        /* Custom Tailwind styles or overrides can go here */
+    </style>
+
+    <!-- Favicon -->
+    <link rel="icon" href="{% static 'images/favicon.ico' %}" type="image/x-icon">
+
+</head>
+<body class="bg-white dark:bg-gray-900  min-h-screen flex flex-col">
+
+
+    <!-- Main Content -->
+    <main class="container mx-auto flex-grow py-8 px-4 md:px-8">
+        {% block content %}
+        <div class="text-center">
+            <h1 class="text-4xl font-extrabold text-gray-900 dark:text-gray-100">Welcome to My App</h1>
+        </div>
+        {% endblock %}
+    </main>
+
+
+    <!-- Add any additional scripts here -->
+    {% block scripts %}
+    {% endblock %}
+</body>
+</html>

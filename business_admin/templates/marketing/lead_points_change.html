@@ -1,0 +1,38 @@
+{% extends "admin/change_form.html" %}
+
+{% comment %} {% extends "unfold/layouts/base.html" %} {% endcomment %}
+{% include "i18n" %}
+{% block content %}
+    <div class="">
+        <!-- Lead Information -->
+        <div class="mb-6">
+            <p class="text-sm text-gray-500 dark:text-gray-400">ID</p>
+            <h1 class="text-2xl font-semibold text-gray-800 dark:text-white">{{ lead_point.uuid }}</h1>
+        </div>
+
+        <!-- Lead Name and Phone Number -->
+        <div class="mb-6">
+            <p class="text-sm text-gray-500 dark:text-gray-400">Lead Name</p>
+            <p class="text-lg font-medium text-gray-900 dark:text-gray-200">{{ lead_point.lead.name }}</p>
+            
+            {% if lead_point.lead.phone_number %}
+                <p class="text-sm text-gray-500 dark:text-gray-400 mt-4">Phone Number</p>
+                <p class="text-lg font-medium text-gray-900 dark:text-gray-200">*****{{ lead_point.lead.phone_number|slice:":5" }}</p>
+            {% endif %}
+        </div>
+
+        <!-- Points -->
+        <div class="mb-6">
+            <p class="text-sm text-gray-500 dark:text-gray-200 text-xl mb-3">Update Points</p>
+            
+            <form method="post">
+            
+                {% csrf_token %}
+                 {{ points_form.as_p }}
+
+                {% include "admin/submit_line.html" %}
+                </form>
+            {% comment %} <p class="text-xl font-semibold text-indigo-600 dark:text-indigo-400">{{ lead_point.points }}</p> {% endcomment %}
+        </div>
+    </div>
+{% endblock %}

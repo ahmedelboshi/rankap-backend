@@ -1,0 +1,62 @@
+from typing import Iterable
+from django.db import models
+from django.utils.translation import gettext_lazy as _
+from django.contrib.auth import get_user_model
+from django.contrib.auth.hashers import make_password, check_password
+from cloudinary_storage.storage import RawMediaCloudinaryStorage
+
+from uuid import uuid4
+
+User = get_user_model()
+
+# Create your models here.
+class Business(models.Model):
+    uuid = models.UUIDField(primary_key=True, default=uuid4, editable=False)
+    owner = models.OneToOneField(User, related_name="business", verbose_name=_("Owner"), on_delete=models.CASCADE)
+    title = models.CharField(_("Title"), max_length=100, null=True, blank=True)
+    description = models.TextField(_("Description"), null=True, blank=True)
+
+    logo = models.ImageField(_("logo"), upload_to="media/business/logos",null=True,storage=RawMediaCloudinaryStorage())
+
+    add_at = models.DateTimeField(_("Added At"), auto_now_add=True)
+    updated_at = models.DateTimeField(_("Updated At"), auto_now=True)
+
+    def __str__(self):
+        return self.title
+
+    class Meta:
+        verbose_name = _("Business")
+        verbose_name_plural = _("Businesses")
+
+
+class Pos(models.Model):
+    business = models.ForeignKey(Business, related_name="pos", verbose_name=_("Business"), on_delete=models.CASCADE)
+    username = models.CharField(_("username"), max_length=50)
+    password = models.CharField(_("password"), max_length=128)  # Increase max length to store hashed password
+
+    class Meta:
+        unique_together = ("business", "username")
+        verbose_name = _("POS")
+        verbose_name_plural = _("POS")
+
+    def __str__(self):
+        return f"{self.business.title} {self.username}"
+
+    def set_password(self, raw_password):
+        """
+        Set the password for the POS after hashing it.
+        """
+        self.password = make_password(raw_password)
+
+    def check_password(self, raw_password):
+        """
+        Check if the given raw_password matches the hashed password.
+        """
+        return check_password(raw_password, self.password)
+
+    def save(self, *args, **kwargs):
+        # Ensure the password is hashed before saving
+        # if not self.password.startswith('pbkdf2_'):  # Skip hashing if it's already hashed
+        self.password = make_password(self.password)
+        
+        return super().save(*args, **kwargs)

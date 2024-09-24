@@ -1,0 +1,164 @@
+{% extends "client/base.html" %}
+{% block content %}
+    <div>
+        <p class="text-3xl mb-4">{{ points_request.campaign.business }}</p>
+        <p class="text-center text-xl">You got {{ points_request.amount }} points</p>
+    </div>
+    <div class="bg-white dark:bg-gray-800 rounded-lg shadow-lg p-8 max-w-md w-full" x-data="redeemFlow('{{ redeem_uuid }}')">
+        <template x-if="!isRedeemed">
+            <div>
+                <p class="font-semibold text-3xl"> Hi <span class="font-normal" x-text="name"></span></p>
+                
+                <h2 class="text-lg font-bold text-gray-900 dark:text-white mb-6">Redeem Your Points</h2>
+                <!-- Step 1: Phone Number Input -->
+                <div x-show="step === 1" class="space-y-4">
+                    <label for="phone" class="block text-sm font-medium text-gray-700 dark:text-gray-200">Phone Number</label>
+                    <input type="tel" id="phone" x-model="phone" class="mt-1 block w-full border border-gray-300 dark:border-gray-700 rounded-md shadow-sm p-2 dark:bg-gray-900 dark:text-white" placeholder="Enter your phone number" />
+
+                    <button @click="checkPhone" class="mt-4 bg-blue-600 text-white py-2 px-4 rounded hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        Next
+                    </button>
+                </div>
+
+                <!-- Step 2: Ask for Name if User Does Not Exist -->
+                <div x-show="step === 2" class="space-y-4">
+                    <label for="name" class="block text-sm font-medium text-gray-700 dark:text-gray-200">Name</label>
+                    <input type="text" id="name" x-model="name" class="mt-1 block w-full border border-gray-300 dark:border-gray-700 rounded-md shadow-sm p-2 dark:bg-gray-900 dark:text-white" placeholder="Enter your name" />
+
+                    <button @click="()=>nextStep(3)" class="mt-4 bg-blue-600 text-white py-2 px-4 rounded hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        Next
+                    </button>
+                </div>
+
+                <!-- Step 3: Feedback -->
+                <div x-show="step === 3" class="space-y-4">
+                    <p class="text-sm font-medium text-gray-700 dark:text-gray-200">Feedback</p>
+                    <div class="flex space-x-2">
+                        <!-- Star Ratings -->
+                        <template x-for="(star, index) in 5">
+                            <svg @click="setFeedback(index + 1)" :class="{ 'text-yellow-500': feedback >= (index + 1), 'text-gray-400': feedback < (index + 1) }" class="w-8 h-8 cursor-pointer" fill="currentColor" viewBox="0 0 24 24">
+                                <path d="M12 .587l3.668 7.431 8.209 1.191-5.938 5.787 1.4 8.167L12 18.896 5.661 23.163l1.4-8.167-5.938-5.787 8.209-1.191L12 .587z"/>
+                            </svg>
+                        </template>
+                    </div>
+
+                    <button @click="redeemPoints" class="mt-4 bg-blue-600 text-white py-2 px-4 rounded hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        Redeem Points
+                    </button>
+                </div>
+            </div>
+        </template>
+
+        <!-- Success or Error Message -->
+        <div x-show="isRedeemed" class="text-center">
+            <p x-text="message" :class="{ 'text-green-600': isSuccess, 'text-red-600': !isSuccess }" class="text-xl font-semibold"></p>
+        </div>
+    </div>
+
+    <script>
+        function redeemFlow(redeemUuid) {
+            return {
+                step: 1,
+                phone: '',
+                name: '',
+                feedback: 0,
+                isRedeemed: false,
+                userExists: false,
+                isSuccess: false,
+                message: '',
+                init() {
+                    // Check if phone and name are stored in localStorage
+                    const storedPhone = localStorage.getItem('phone');
+                    const storedName = localStorage.getItem('name');
+
+                    if (storedPhone) {
+                        this.phone = storedPhone;
+                        this.checkPhone(); // Automatically check the phone if it's stored
+                    }
+                    if (storedName) {
+                        this.name = storedName;
+                    }
+                },
+                // Check if phone exists
+                async checkPhone() {
+                    try {
+                        const response = await fetch('{% url "api-check-lead" %}', {
+                            method: 'POST',
+                            headers: {
+                                'Content-Type': 'application/json',
+                                'X-CSRFToken': '{{ csrf_token }}'
+                            },
+                            body: JSON.stringify({ phone: this.phone })
+                        });
+
+                        if (response.status === 200) {
+                            const data = await response.json();
+                            this.userExists = true;
+                            this.name = data['name'];
+                            localStorage.setItem('phone', this.phone);
+                            localStorage.setItem('name', this.name);
+                            this.nextStep(3);
+                        } else {
+                            this.nextStep(2);
+                        }
+                    } catch (error) {
+                        this.showError('Failed to check phone number.');
+                    }
+                },
+
+
+                // Proceed to next step
+                nextStep(stepNumber) {
+                    if(stepNumber){
+                        this.step=stepNumber;
+                    }else{
+                        this.step = this.userExists ? 3 : 2;
+                    }
+                },
+
+                // Set feedback rating
+                setFeedback(rating) {
+                    this.feedback = rating;
+                },
+
+                // Redeem Points
+                redeemPoints() {
+                    const data = {
+                        phone: this.phone,
+                        feedback: this.feedback
+                    };
+                    if (!this.userExists) {
+                        data.name = this.name;
+                    }
+                    fetch("{% url "api-redeem-points" uuid=redeem_uuid %}", {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'X-CSRFToken': '{{ csrf_token }}'
+                        },
+                        body: JSON.stringify(data)
+                    })
+                    .then(response => {
+                        if (response.status === 200) {
+                            this.isSuccess = true;
+                            this.message = 'The code has been redeemed!';
+                        } else {
+                            this.showError('Failed to redeem the code.');
+                        }
+                        this.isRedeemed = true;
+                        localStorage.setItem("phone",this.phone);
+                        localStorage.setItem("name",this.name);
+                    })
+                    .catch(() => this.showError('An error occurred while redeeming.'));
+                },
+
+                // Handle error display
+                showError(msg) {
+                    this.isSuccess = false;
+                    this.message = msg;
+                    this.isRedeemed = true;
+                }
+            };
+        }
+    </script>
+{% endblock content %}
