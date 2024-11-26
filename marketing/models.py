@@ -50,8 +50,6 @@ class Campaign(models.Model):
 class Lead(models.Model):
     uuid = models.UUIDField(primary_key=True, default=uuid4, editable=False)
     user = models.OneToOneField(User, on_delete=models.CASCADE, null=True, blank=True)
-    name = models.CharField(_("Name"), max_length=100, null=True, blank=True)
-    email = models.EmailField(_("Email"), null=True, blank=True)
     whatsapp = models.CharField(_("WhatsApp"), max_length=20, null=True, blank=True,unique=True)
     phone_number = models.CharField(_("Phone Number"), max_length=20, null=True, blank=True)
     add_at = models.DateTimeField(_("Added At"), auto_now_add=True)

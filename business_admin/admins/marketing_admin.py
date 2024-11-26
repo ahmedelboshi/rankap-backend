@@ -99,8 +99,8 @@ class CampaignAdmin(ModelAdmin):
 @admin.register(LeadPoints,site=business_admin_site)
 class LeadPointsAdmin(ModelAdmin):
     # form = LeadPointsUpdateForm
-    list_display = ['lead','lead__name', 'business', 'points', 'add_at']
-    search_fields = ['lead__name', 'business__title']
+    list_display = ['lead','lead__user__name', 'business', 'points', 'add_at']
+    search_fields = ['lead__user__name', 'business__title']
     list_filter = ['add_at']
     change_form_template = "marketing/lead_points_change_form.html"
     def get_urls(self) -> List[URLPattern]:

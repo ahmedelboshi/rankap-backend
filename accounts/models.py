@@ -43,9 +43,9 @@ class CustomUserManager(BaseUserManager):
 class CustomUser(AbstractBaseUser, PermissionsMixin):
     """Custom user model that uses phone number instead of username or email."""
 
-    # uuid = models.UUIDField(
-    #     unique=True, editable=False, primary_key=True, default=uuid.uuid4
-    # )
+    uuid = models.UUIDField(
+        unique=True, editable=False, primary_key=True, default=uuid.uuid4
+    )
     # username = models.CharField(_("username"), max_length=150, blank=True)
     phone = models.CharField(_("phone number"), max_length=15, unique=True)
     email = models.EmailField(_("email address"), blank=True, null=True)

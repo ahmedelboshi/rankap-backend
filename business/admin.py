@@ -6,7 +6,7 @@ from unfold.admin import ModelAdmin
 
 @admin.register(Business)
 class BusinessAdmin(ModelAdmin):
-    pass
+    list_display=["title","owner"]
 
 
 @admin.register(Pos)

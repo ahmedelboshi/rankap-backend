@@ -13,7 +13,7 @@ class LeadAdmin(ModelAdmin):
 @admin.register(LeadPoints)
 class LeadPointsAdmin(ModelAdmin):
     list_display = ['lead', 'business', 'points', 'add_at']
-    search_fields = ['lead__name', 'business__title']
+    search_fields = ['lead__user__phone', 'business__title']
     list_filter = ['add_at']
 
 @admin.register(PointsRequest)
@@ -30,7 +30,7 @@ class BusinessPointGiftsAdmin(ModelAdmin):
 @admin.register(Voucher)
 class VoucherAdmin(ModelAdmin):
     list_display = ['lead_point', 'valid_from', 'valid_to', 'used', 'used_at', 'gift']
-    search_fields = ['lead_point__lead__name', 'gift__title']
+    search_fields = ['lead_point__lead__user__phone', 'gift__title']
     list_filter = ['used','lead_point__business', 'valid_from', 'valid_to']
 
 

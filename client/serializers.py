@@ -30,7 +30,8 @@ class RegisterSerializer(serializers.ModelSerializer):
             )
         return data
 
-    def create(self, validated_data):
+    def save(self):
+        validated_data = self.validated_data
         validated_data.pop("confirm_password")
         user = User.objects.create_user(
             phone=validated_data["phone"], password=validated_data["password"]
