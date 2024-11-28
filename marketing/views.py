@@ -78,31 +78,3 @@ class RedeemPointsAPIView(APIView):
             return Response(status=status.HTTP_200_OK)
         return Response(serializer.errors,status=status.HTTP_400_BAD_REQUEST)
 
-
-# Create your views here.
-class RedeemPointsView(View):
-    def get(self,request,uuid):
-        # validate time
-        # Todo validate camping and add redis to speed up the process
-        try:
-            points_request = PointsRequest.objects.get(uuid=uuid)
-            if points_request.used:
-                error = _("This point request is already used")
-                raise ValidationError(error)
-            # validate time
-            if points_request.start_date and points_request.start_date > timezone.now():
-                error = _("This point request is not active yet")
-                raise ValidationError(error)
-            
-            if points_request.end_date and points_request.end_date < timezone.now():
-                error = _("This point request is expired")
-                raise ValidationError(error)
-        except:
-            return render(request,template_name="client/invalid_redeem_review_points.html",context={"error":error})
-        return render(request,template_name="client/readme_review_points.html",context={"points_request":points_request,"redeem_uuid":uuid})
-
-    def post(self,request,uuid):
-        pass
-
-
-# class Apply

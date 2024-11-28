@@ -21,7 +21,7 @@ class PointsRequestAdmin(ModelAdmin):
     list_display = ['campaign', 'points', 'comment', 'used', 'valid_from', 'valid_to']
     search_fields = ['campaign__title', 'comment']
     list_filter = ['used', 'valid_from', 'valid_to']
-
+    readonly_fields = ["redeem_code"]
 # admin.site.register(LeadPoints)
 @admin.register(BusinessPointGifts)
 class BusinessPointGiftsAdmin(ModelAdmin):

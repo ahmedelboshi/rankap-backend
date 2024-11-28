@@ -23,9 +23,6 @@ class Campaign(models.Model):
     end_date = models.DateTimeField(_("End Date"), null=True, blank=True)
     leads = models.ManyToManyField(User, related_name="leads", verbose_name=_("Leads"))
 
-   
-
-
     class Meta:
         ordering = ["uuid"]
         verbose_name = _("Campaign")
@@ -124,24 +121,30 @@ class TransactionLogs(models.Model):
 class PointsRequest(models.Model):
     uuid = models.UUIDField(primary_key=True, default=uuid4, editable=False)
     redeem_code = models.CharField(_("redeem_code"), max_length=12)
-    campaign = models.ForeignKey("marketing.Campaign", related_name="points_request",on_delete=models.SET_NULL,null=True,blank=True, verbose_name=_("Campaign"))
-
+    campaign = models.ForeignKey("marketing.Campaign", related_name="points_request",on_delete=models.CASCADE,null=True,blank=True, verbose_name=_("Campaign"))
+    business = models.ForeignKey("business.Business", related_name="points_request", on_delete=models.CASCADE)
     points = models.PositiveIntegerField(_("points"),default=1)
     comment = models.TextField(_("comment"),null=True, blank=True)
     used = models.BooleanField(_("used"),default=False)
     valid_from = models.DateTimeField(_("valid from"), auto_now_add=True)
     valid_to = models.DateTimeField(_("valid to"), null=True, blank=True) 
 
+    def save(self, *args, **kwargs):
+        print(self.redeem_code)
+        if not self.redeem_code:
+            self.redeem_code = generate_point_request_redeem_code()
+        return super().save(*args, **kwargs)
+
     def get_client_absolute_url(self):
         return reverse("model_detail", kwargs={"pk": self.pk})
     
     def __str__(self):
-        return f"{self.campaign.title} {self.points}"
+        return f"{self.business} {self.points}"
 
 def generate_point_request_redeem_code():
     while True:
-        code = str(uuid4()).replace("-" ,"").replace("P","").replace("0","O").upper()[:8]
-        redeem_code = code[:3]+"-"+code[2:5]+"-"+code[5:]
+        redeem_code = str(uuid4()).replace("-" ,"").replace("P","").replace("0","O").upper()[:9]
+         
         if not PointsRequest.objects.filter(redeem_code=redeem_code):
             return redeem_code
 
