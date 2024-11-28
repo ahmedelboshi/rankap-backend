@@ -3,13 +3,13 @@ from rest_framework_simplejwt.views import (
 )
 from django.urls import path
 from .auth_views import RegisterView, LoginView
-from .marketing_views import LeadPointsListView,LeadPointDetailView
+from .marketing_views import LeadPointsListView,LeadPointDetailView,ClaimGiftView
 
 
 marketing_urls=[
     path('lead-points/', LeadPointsListView.as_view(), name='lead-points-list'),
     path('lead-points/<uuid:pk>/', LeadPointDetailView.as_view(), name='lead-point-detail'),
-
+    path("voucher/claim/<uuid:business_pk>/<uuid:gift_pk>/",ClaimGiftView.as_view(),name="claim-gift")
 ]
 
 urlpatterns = [

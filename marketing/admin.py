@@ -18,9 +18,9 @@ class LeadPointsAdmin(ModelAdmin):
 
 @admin.register(PointsRequest)
 class PointsRequestAdmin(ModelAdmin):
-    list_display = ['campaign', 'amount', 'comment', 'used', 'start_date', 'end_date']
+    list_display = ['campaign', 'points', 'comment', 'used', 'valid_from', 'valid_to']
     search_fields = ['campaign__title', 'comment']
-    list_filter = ['used', 'start_date', 'end_date']
+    list_filter = ['used', 'valid_from', 'valid_to']
 
 # admin.site.register(LeadPoints)
 @admin.register(BusinessPointGifts)

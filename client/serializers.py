@@ -66,7 +66,7 @@ class BusinessLeadPointSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Business
-        fields = ["title", "logo_url"]
+        fields = ["pk","title", "logo_url"]
 
 
 class LeadPointSerializer(serializers.ModelSerializer):
@@ -87,7 +87,7 @@ class BusinessPointGiftsSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = BusinessPointGifts
-        fields = ["title", "description", "points_count", "image_url"]
+        fields = ["pk","title", "description", "points_count", "image_url"]
 
 
 class VoucherSerializer(serializers.ModelSerializer):
@@ -95,4 +95,4 @@ class VoucherSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Voucher
-        fields = ["pk", "valid_from", "valid_to", "gift"]
+        fields = ["pk","redeem_code", "valid_from", "valid_to", "gift"]

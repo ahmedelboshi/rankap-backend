@@ -85,6 +85,7 @@ class LeadPoints(models.Model):
         verbose_name_plural = _("Lead Points")
 
 class BusinessPointGifts(models.Model):
+    uuid = models.UUIDField(primary_key=True, default=uuid4, editable=False)
     points_count = models.IntegerField(_("Points Count"))
     title = models.CharField(_("Title"), max_length=100)
     description = models.TextField(_("Description"))
@@ -122,19 +123,27 @@ class TransactionLogs(models.Model):
 
 class PointsRequest(models.Model):
     uuid = models.UUIDField(primary_key=True, default=uuid4, editable=False)
-    campaign = models.ForeignKey("marketing.Campaign", related_name="points_request",on_delete=models.CASCADE, verbose_name=_("Campaign"))
+    redeem_code = models.CharField(_("redeem_code"), max_length=12)
+    campaign = models.ForeignKey("marketing.Campaign", related_name="points_request",on_delete=models.SET_NULL,null=True,blank=True, verbose_name=_("Campaign"))
 
-    amount = models.PositiveIntegerField(_("amount"),default=1)
+    points = models.PositiveIntegerField(_("points"),default=1)
     comment = models.TextField(_("comment"),null=True, blank=True)
     used = models.BooleanField(_("used"),default=False)
-    start_date = models.DateTimeField(_("Start Date"), null=True, blank=True)
-    end_date = models.DateTimeField(_("End Date"), null=True, blank=True)
+    valid_from = models.DateTimeField(_("valid from"), auto_now_add=True)
+    valid_to = models.DateTimeField(_("valid to"), null=True, blank=True) 
 
     def get_client_absolute_url(self):
         return reverse("model_detail", kwargs={"pk": self.pk})
     
     def __str__(self):
-        return f"{self.campaign.title} {self.amount}"
+        return f"{self.campaign.title} {self.points}"
+
+def generate_point_request_redeem_code():
+    while True:
+        code = str(uuid4()).replace("-" ,"").replace("P","").replace("0","O").upper()[:8]
+        redeem_code = code[:3]+"-"+code[2:5]+"-"+code[5:]
+        if not PointsRequest.objects.filter(redeem_code=redeem_code):
+            return redeem_code
 
 class Voucher(models.Model):
     uuid = models.UUIDField(_("uuid"),primary_key=True, default=uuid4, editable=False)
@@ -144,25 +153,32 @@ class Voucher(models.Model):
     used = models.BooleanField(_("Used"), default=False)
     used_at = models.DateTimeField(_("Used At"), null=True, blank=True)
     gift = models.ForeignKey("marketing.BusinessPointGifts", related_name= "vouchers",verbose_name=_("gifts"), on_delete=models.CASCADE)
-    redeem_code = models.PositiveIntegerField(_("Redeem Code"), null=True, blank=True)
+    redeem_code = models.CharField(_("Redeem Code"),max_length=12, null=True, blank=True)
+    earned_at = models.DateTimeField(_("Earned At"), auto_now_add=True)
 
-    def generate_redeem_code(self):
-        business = self.lead_point.business
-        for i in range(10):
-            code = randint(100000000, 999999999)
-            self.redeem_code = str(code)
-            try:
-                self.objects.get(redeem_code=self.redeem_code,business=business)
-            except self.model.DoesNotExist:
-                break
-        self.save()
-        # validate redeem code not used in business before
+
+
+    def save(self, *args, **kwargs):
+        if not self.redeem_code:
+            self.redeem_code=generate_voucher_redeem_code(self.lead_point.business)
+        super().save(*args, **kwargs)
+
 
     class Meta:
         verbose_name = _("Voucher")
         verbose_name_plural = _("Vouchers")
         ordering = ["lead_point","redeem_code"]
+    
 
 
     def __str__(self) -> str:
-        return f"{self.lead_point.lead.name} {self.gift.title}"
+        return f"{self.lead_point.lead.user.name} {self.gift.title}"
+    
+def generate_voucher_redeem_code(business):
+    for i in range(100):
+        code = str(uuid4()).replace("-" ,"").replace("P","").replace("0","O").upper()[:5]
+        redeem_code = code[:3]+"-"+code[2:]
+        if not Voucher.objects.filter(redeem_code=redeem_code,lead_point__business=business):
+            return redeem_code
+        
+        

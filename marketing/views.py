@@ -53,10 +53,7 @@ class RedeemPointsAPIView(APIView):
             # check if used 
             if points_request.used:
                 raise ValidationError(_("This point request is already used"))
-            # validate time
-            if points_request.start_date and points_request.start_date > timezone.now():
-                raise ValidationError(_("This point request is not valid"))
-            
+
             if points_request.end_date and points_request.end_date < timezone.now():
                 raise ValidationError(_("This point request is not valid"))
 
