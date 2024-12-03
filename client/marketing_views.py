@@ -141,7 +141,7 @@ class VoucherListAPIView(APIView):
 
     def get(self,request):
         vouchers=Voucher.objects.filter(lead_point__lead__user=request.user,used=False)
-        data = vouchers.values("pk","valid_from","valid_to","redeem_code","gift__title","gift__description","gift__image","gift__business__title","gift__business__pk","gift__business__logo")
+        data = vouchers.values("pk","valid_from","valid_to","redeem_code","gift__title","gift__description","gift__image","gift__business__title","gift__business__pk","gift__business__slug","gift__business__logo")
         new_data = []
         for v in data:
             new_data.append({
@@ -156,6 +156,7 @@ class VoucherListAPIView(APIView):
 
                 "business":{
                     "title":v["gift__business__title"],
+                    "slug":v["gift__business__slug"],
                     "pk":v["gift__business__pk"],
                     "logo":get_image_url(v["gift__business__logo"])
                 }
