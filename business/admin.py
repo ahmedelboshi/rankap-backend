@@ -7,7 +7,12 @@ from unfold.admin import ModelAdmin
 @admin.register(Business)
 class BusinessAdmin(ModelAdmin):
     list_display=["title","owner"]
-
+    add_fieldsets=(
+        (None, {
+            'fields': ('title', 'description', 'logo', 'owner'),
+        }),
+    )
+    readonly_fields = ["slug"]
 
 @admin.register(Pos)
 class PosAdmin(ModelAdmin):

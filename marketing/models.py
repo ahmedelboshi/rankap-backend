@@ -83,6 +83,7 @@ class LeadPoints(models.Model):
 
 class BusinessPointGifts(models.Model):
     uuid = models.UUIDField(primary_key=True, default=uuid4, editable=False)
+    slug=models.SlugField(_("slug"),default="hi")
     points_count = models.IntegerField(_("Points Count"))
     title = models.CharField(_("Title"), max_length=100)
     description = models.TextField(_("Description"))

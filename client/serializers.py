@@ -66,7 +66,7 @@ class BusinessLeadPointSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Business
-        fields = ["pk","title", "logo_url"]
+        fields = ["pk","title","slug", "logo_url"]
 
 
 class LeadPointSerializer(serializers.ModelSerializer):
