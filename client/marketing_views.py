@@ -55,10 +55,7 @@ class BusinessDetailView(APIView):
                 voucher_data["gift"]={**gift,"image_url":get_image_url(gift["image"])}
 
             vouchers_data.append(voucher_data)
-        print("-"*50)
-        print(voucher_data)    
-        print("-"*50)
-
+ 
         business_data = model_to_dict(business,fields=["pk","title","description","slug"])
         business_data["logo_url"]=get_image_url(business.logo)
         lead_point_data = model_to_dict(lead_point,fields=["pk","points"])
@@ -123,7 +120,7 @@ class RedeemPointsAPIView(APIView):
 
 
         # create or get lead point
-        lead_point,created = LeadPoints.objects.get_or_create(lead__user=request.user,business=points_request.business,defaults={"points":points_request.points})
+        lead_point,created = LeadPoints.objects.get_or_create(lead=request.user.lead,business=points_request.business,defaults={"points":points_request.points})
 
         # set point request used
         points_request.used=True
