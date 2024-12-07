@@ -91,13 +91,12 @@ class BusinessPointGifts(models.Model):
 
     image = models.ImageField(_("gift image"), upload_to="gifts/" ,storage=RawMediaCloudinaryStorage())
     
-    active = models.BooleanField(_("active"),default=True)
-
+    active = models.BooleanField(_("Active"),default=True)
+    created = models.DateTimeField(_("Create"), auto_now=False, auto_now_add=True)
     class Meta:
-        unique_together = ('business', 'points_count')
         verbose_name = _("Business Point Gift")
         verbose_name_plural = _("Business Point Gifts")
-
+        # order=['created']
     def __str__(self):
         return self.title
 

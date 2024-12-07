@@ -27,6 +27,7 @@ urlpatterns = [
     # path("client/", include("client.urls"), name="client"),
     path("api/pos/", include("business.pos.urls"), name="pos"),
     path("api/client/", include("client.urls"), name="client"),
+    path("api/business/",include("business_admin.urls"),name="business"),
     path("", include("marketing.urls"), name="marketing")
 ]
 

@@ -6,7 +6,7 @@ from unfold.admin import ModelAdmin
 
 class CustomUserAdmin(ModelAdmin,UserAdmin):
     """Custom UserAdmin for managing users with phone instead of username."""
-    list_display = ('phone', 'name', "date_joined", 'is_staff')
+    list_display = ('phone', 'name',"business", "date_joined", 'is_staff')
     fieldsets = (
         (None, {'fields': ('phone', 'password')}),
         (_('Personal info'), {'fields': ('name', )}),

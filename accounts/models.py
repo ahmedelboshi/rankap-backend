@@ -8,7 +8,8 @@ from django.db import models
 from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 import uuid
-
+from django.utils.timezone import now
+from datetime import timedelta
 
 class CustomUserManager(BaseUserManager):
     """Custom manager to handle the creation of users and superusers."""
@@ -65,3 +66,26 @@ class CustomUser(AbstractBaseUser, PermissionsMixin):
 
     def __str__(self):
         return self.phone
+
+
+class OTP(models.Model):
+    phone_number = models.CharField(max_length=15, unique=True)
+    salt = models.CharField(_("salt"), max_length=50)
+    hashed_otp = models.CharField(max_length=128)
+    created_at = models.DateTimeField(auto_now_add=True)
+    attempts = models.IntegerField(default=0)
+    last_requested = models.DateTimeField(auto_now_add=True)
+
+    def is_valid(self):
+        """Check if OTP is still valid."""
+        # Todo chabge 50 to 5 and add settings to manage itmessage
+        return now() < self.created_at + timedelta(minutes=50)
+
+    def increment_attempts(self):
+        self.attempts += 1
+        self.save()
+
+class UserPasswordChangeToken(models.Model):
+    user = models.ForeignKey(CustomUser, on_delete=models.CASCADE)
+    token = models.UUIDField( unique=True,editable=False,default=uuid.uuid4)
+    created_at = models.DateTimeField(auto_now_add=True)
