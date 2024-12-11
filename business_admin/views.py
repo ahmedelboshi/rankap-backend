@@ -1,13 +1,15 @@
 from django.forms.models import model_to_dict
 from django.conf import settings
 from django.shortcuts import get_object_or_404
-
+from django.utils.translation import gettext_lazy as _
+from django.utils import timezone
 from rest_framework.views import APIView
 from rest_framework.response import Response
 from rest_framework.exceptions import PermissionDenied
 from rest_framework import status
 from rest_framework.permissions import IsAuthenticated
 
+from time import sleep
 
 from marketing.models import *
 from business.models import *
@@ -17,6 +19,7 @@ from .serializers import (
     PointRequestCreateSerializer,
     serializers,
 )
+
 
 CLOUD_NAME = settings.CLOUDINARY_STORAGE["CLOUD_NAME"]
 
@@ -163,33 +166,6 @@ class GiftUpdateAPIView(GiftAPIView):
         )
 
 
-class VoucherListAPiView(BusinessMixin, APIView):
-    def get(self, request):
-        self.get_business(request)
-        vouchers = (
-            Voucher.objects.filter(lead_point__business=self.business)
-            .order_by("-earned_at")
-            .select_related("gift")
-        )
-        vouchers_data = []
-        for voucher in vouchers:
-            vouchers_data.append(
-                {
-                    "uuid": voucher.uuid,
-                    "valid_to": voucher.valid_to,
-                    "used": voucher.used,
-                    "used_at": voucher.used_at,
-                    "earned_at": voucher.earned_at,
-                    "gift": model_to_dict(
-                        voucher.gift,
-                        ["pk", "title", "description", "points_count", "image"],
-                    ),
-                    "lead": voucher.lead_point.lead.user.name,
-                }
-            )
-
-        return Response(data={"vouchers": vouchers_data}, status=status.HTTP_200_OK)
-
 
 class PointRequestCreate(BusinessMixin, APIView):
     def post(self, request):
@@ -210,3 +186,121 @@ class PointRequestCreate(BusinessMixin, APIView):
             },
             status=status.HTTP_201_CREATED,
         )
+
+class VoucherListAPiView(BusinessMixin, APIView):
+    def get(self, request):
+        self.get_business(request)
+        vouchers = (
+            Voucher.objects.filter(lead_point__business=self.business)
+            .order_by("-earned_at")
+            .select_related("gift")
+        )
+        vouchers_data = []
+        for voucher in vouchers:
+            print(voucher.lead_point.lead.user.name)
+            vouchers_data.append(
+                {
+                    "uuid": voucher.uuid,
+                    "valid_to": voucher.valid_to,
+                    "valid_from":voucher.valid_from,
+                    "used": voucher.used,
+                    "used_at": voucher.used_at,
+                    "earned_at": voucher.earned_at,
+                    "gift":{**model_to_dict(
+                        voucher.gift,
+                        ["pk", "title", "description", "points_count"],
+                         
+                    ),"image":get_image_url(voucher.gift.image)},
+                    "lead_point":voucher.lead_point.pk,
+                    "lead":{
+                        "name": voucher.lead_point.lead.user.name,
+                        "pk":voucher.lead_point.lead.pk,
+                        "phone":f"{voucher.lead_point.lead.user.phone[:2]}*****{voucher.lead_point.lead.user.phone[-4:]}"
+
+                        },
+
+                }
+            )
+
+        counts = {}
+        page = True
+        if page:
+            unused_vouchers= vouchers.filter(used=False)
+            exipred_vouchers = unused_vouchers.filter(valid_to__lt=timezone.now())
+
+            used_vouchers = vouchers.filter(used=True)
+            unused_vouchers_count = unused_vouchers.count()
+            exipred_vouchers_count = exipred_vouchers.count()
+            used_vouchers_count = used_vouchers.count()
+            counts ={
+                "vouchers_count":vouchers.count(),
+                "unused_vouchers_count" :unused_vouchers_count,
+                "expired_vouchers_count":exipred_vouchers_count,
+                "used_vouchers_count":used_vouchers_count,
+            }
+
+        return Response(data={"vouchers": vouchers_data,"counts":counts}, status=status.HTTP_200_OK)
+
+class VoucherDeleteAPiView(BusinessMixin, APIView):
+    def post(self, request, pk):
+        # TODO add notification to history
+        self.get_business(request)
+        voucher = get_object_or_404(Voucher, business=self.business, pk=pk)
+        voucher.delete()
+        return Response(status=status.HTTP_204_NO_CONTENT)
+    
+
+class VoucherMarkAsUsed(BusinessMixin, APIView):
+    def post(self, request, pk):
+        self.get_business(request)
+        voucher = get_object_or_404(Voucher, lead_point__business=self.business, pk=pk)
+        voucher.used = True
+        voucher.used_at = timezone.now()
+        voucher.save()
+        return Response(status=status.HTTP_200_OK)
+    
+class VoucherRedeem(BusinessMixin, APIView):
+    def post(self,request):
+        redeem_code = request.data.get("redeem_code")
+        if not redeem_code:
+            return Response(status=status.HTTP_400_BAD_REQUEST)
+
+        self.get_business(request)
+        try:
+            voucher = Voucher.objects.get(redeem_code=redeem_code)
+        except Voucher.DoesNotExist:
+            return Response({"error":_("Invalid Voucher")},status=status.HTTP_404_NOT_FOUND)
+        
+        if voucher.used:
+            return Response({"error":_("Voucher already used")},status=status.HTTP_400_BAD_REQUEST)
+        if voucher.valid_to and voucher.valid_to < timezone.now():
+            return Response({"error":_("Voucher expired")},status=status.HTTP_400_BAD_REQUEST)
+        if voucher.valid_from  and voucher.valid_from > timezone.now():
+            return Response({"error":_("Voucher not valid yet")},status=status.HTTP_400_BAD_REQUEST)
+        
+        voucher.used=True
+        voucher.used_at=timezone.now()
+        voucher.save()
+        voucher_data = {
+                    "uuid": voucher.uuid,
+                    "valid_to": voucher.valid_to,
+                    "valid_from":voucher.valid_from,
+                    "used": voucher.used,
+                    "used_at": voucher.used_at,
+                    "earned_at": voucher.earned_at,
+                    "gift":{**model_to_dict(
+                        voucher.gift,
+                        ["pk", "title", "description", "points_count"],
+                         
+                    ),"image":get_image_url(voucher.gift.image)},
+                    "lead_point":voucher.lead_point.pk,
+                    "lead":{
+                        "name": voucher.lead_point.lead.user.name,
+                        "pk":voucher.lead_point.lead.pk,
+                        "phone":f"{voucher.lead_point.lead.user.phone[:2]}*****{voucher.lead_point.lead.user.phone[-4:]}"
+
+                        },
+
+                }
+
+        return Response(data={"voucher":voucher_data},status=status.HTTP_200_OK)

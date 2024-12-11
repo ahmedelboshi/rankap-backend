@@ -78,6 +78,12 @@ class LoginView(APIView):
                         "token": tokens["access"],
                         "refresh_token": tokens["refresh"],
                         "user": {"name": user.name, "phone": user.phone},
+                        "business":{
+                            "title":user.business.title,
+                            "description":user.business.description,
+                            "pk":user.business.pk,
+                            
+                        }
                     },
                     status=status.HTTP_200_OK,
                 )

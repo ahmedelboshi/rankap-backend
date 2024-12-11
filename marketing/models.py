@@ -180,8 +180,15 @@ class Voucher(models.Model):
 def generate_voucher_redeem_code(business):
     for i in range(100):
         code = str(uuid4()).replace("-" ,"").replace("P","").replace("0","O").upper()[:5]
-        redeem_code = code[:3]+"-"+code[2:]
+        redeem_code = code
+        
         if not Voucher.objects.filter(redeem_code=redeem_code,lead_point__business=business):
             return redeem_code
         
+def generate_voucher_redeem_code2(business):
+    for i in range(100):
+        numbers = [str(randint(0,9)) for i in range(6)]
+        redeem_code = "".join(numbers)
         
+        if not Voucher.objects.filter(redeem_code=redeem_code,lead_point__business=business):
+            return redeem_code
