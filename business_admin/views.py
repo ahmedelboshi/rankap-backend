@@ -304,3 +304,32 @@ class VoucherRedeem(BusinessMixin, APIView):
                 }
 
         return Response(data={"voucher":voucher_data},status=status.HTTP_200_OK)
+    
+
+
+class LeadsListView(BusinessMixin,APIView):
+    def get(self,request):
+        self.get_business(request)
+        leads=LeadPoints.objects.filter(business=self.business).values("pk","vouchers","lead__user__name","lead__user__phone","points","add_at")
+        # import time
+        # time.sleep(1)
+        print(LeadPoints.objects.filter(business=self.business).count())
+        leads_data = []
+        for lead in leads:
+            data = {
+                "pk":lead["pk"],
+                "user":{
+                    "name":lead["lead__user__name"],
+                    "phone":lead["lead__user__phone"],
+                },
+                "points":lead["points"],
+                "add_at":lead["add_at"],
+                "vouchers":lead["vouchers"]
+
+            }
+            leads_data.append(data)
+
+        # TODO add pagination 
+
+        # leads_data = 1 *list(leads_data)
+        return Response(data={"leads":leads_data},status=status.HTTP_200_OK)
