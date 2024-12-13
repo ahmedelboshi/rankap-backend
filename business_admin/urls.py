@@ -1,6 +1,9 @@
 from django.urls import path
 from .auth_views import RegisterView, LoginView,RequestOTPView, VerifyOTPView,ChangePasswordView
-from .views import GiftAPIView,GiftUpdateAPIView,VoucherListAPiView,PointRequestCreate,VoucherMarkAsUsed,VoucherDeleteAPiView,VoucherRedeem,LeadsListView
+from .views import (GiftAPIView,GiftUpdateAPIView,
+                    PointRequestCreate,
+                    VoucherListAPiView,VoucherMarkAsUsed,VoucherRedeem,
+                    LeadPointsListView,LeadPointsVouchersListView)
 
 auth_urls = [
     path("register/", RegisterView.as_view(), name="business-register"),
@@ -20,7 +23,8 @@ marketing_urls = [
     path("vouchers/redeem/",VoucherRedeem.as_view(), name="voucher-redeem"),
     # point request
     path("point-request/", PointRequestCreate.as_view(), name="point-request"),
-    path("leads/", LeadsListView.as_view(), name="leads-list"),
+    path("leads/", LeadPointsListView.as_view(), name="leads-list"),
+    path("leads/<uuid:pk>/vouchers/", LeadPointsVouchersListView.as_view(), name="leadpoint-vouchers-list"),
 ]
 
 urlpatterns = []

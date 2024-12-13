@@ -307,13 +307,12 @@ class VoucherRedeem(BusinessMixin, APIView):
     
 
 
-class LeadsListView(BusinessMixin,APIView):
+class LeadPointsListView(BusinessMixin,APIView):
     def get(self,request):
         self.get_business(request)
-        leads=LeadPoints.objects.filter(business=self.business).values("pk","vouchers","lead__user__name","lead__user__phone","points","add_at")
+        leads=LeadPoints.objects.filter(business=self.business).values("pk","lead__user__name","lead__user__phone","points","add_at")
         # import time
         # time.sleep(1)
-        print(LeadPoints.objects.filter(business=self.business).count())
         leads_data = []
         for lead in leads:
             data = {
@@ -324,12 +323,31 @@ class LeadsListView(BusinessMixin,APIView):
                 },
                 "points":lead["points"],
                 "add_at":lead["add_at"],
-                "vouchers":lead["vouchers"]
 
             }
             leads_data.append(data)
-
         # TODO add pagination 
 
         # leads_data = 1 *list(leads_data)
         return Response(data={"leads":leads_data},status=status.HTTP_200_OK)
+    
+
+class LeadPointsVouchersListView(BusinessMixin,APIView):
+    def get(self,request,pk):
+        self.get_business(request)
+        try:
+            lead_point = LeadPoints.objects.prefetch_related("vouchers").get(pk=pk,business=self.business)
+        except LeadPoints.DoesNotExist:
+            return Response(status=status.HTTP_404_NOT_FOUND)
+
+        vouchers_data = lead_point.vouchers.all().values("used","used_at","valid_to","valid_from","earned_at","gift__title","gift__pk","pk")
+        for voucher in vouchers_data:
+            voucher['gift']={
+                "title":voucher['gift__title'],
+                "pk":voucher['gift__pk']
+            }
+            del voucher['gift__title']
+            del voucher['gift__pk']
+        return Response(data={"vouchers":vouchers_data},status=status.HTTP_200_OK)
+        # lead_point_data = model_to_dict(lead_point,["pk","points","add_at"])
+
