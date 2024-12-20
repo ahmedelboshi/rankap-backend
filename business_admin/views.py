@@ -122,7 +122,6 @@ class GiftAPIView(BusinessMixin, APIView):
 
     def post(self, request):
         self.get_business(request)
-        print(self.business)
         serilaizer = GiftCreateSerializer(data=request.data)
         serilaizer.is_valid(raise_exception=True)
         # business=Business.objects.get(self.business)
@@ -142,11 +141,27 @@ class GiftAPIView(BusinessMixin, APIView):
             status=status.HTTP_201_CREATED,
         )
 
+class GiftDetailUpdateAPIView(GiftAPIView):
+    def get(self, request, pk):
+        self.get_business(request)
+        gift = get_object_or_404(BusinessPointGifts, business=self.business, pk=pk)
 
-class GiftUpdateAPIView(GiftAPIView):
+        return Response(
+            data={
+                "title": gift.title,
+                "description": gift.description,
+                "active": gift.active,
+                "pk": gift.pk,
+                "slug": gift.slug,
+                "image": get_image_url(str(gift.image)),
+                "created": gift.created,
+                "points_count":gift.points_count,
+            },
+            status=status.HTTP_202_ACCEPTED,
+        )
+
     def post(self, request, pk):
         self.get_business(request)
-        print(pk)
         gift = get_object_or_404(BusinessPointGifts, business=self.business, pk=pk)
         serilaizer = GiftUpdateSerializer(data=request.data, instance=gift)
         serilaizer.is_valid(raise_exception=True)
@@ -160,7 +175,7 @@ class GiftUpdateAPIView(GiftAPIView):
                 "slug": updated_gift.slug,
                 "image": get_image_url(str(updated_gift.image)),
                 "created": updated_gift.created,
-                "vouchers__count": updated_gift.vouchers.count(),
+                "points_count":updated_gift.points_count,
             },
             status=status.HTTP_202_ACCEPTED,
         )
@@ -197,7 +212,6 @@ class VoucherListAPiView(BusinessMixin, APIView):
         )
         vouchers_data = []
         for voucher in vouchers:
-            print(voucher.lead_point.lead.user.name)
             vouchers_data.append(
                 {
                     "uuid": voucher.uuid,
@@ -223,6 +237,7 @@ class VoucherListAPiView(BusinessMixin, APIView):
             )
 
         counts = {}
+        gifts=[]
         page = True
         if page:
             unused_vouchers= vouchers.filter(used=False)
@@ -238,8 +253,10 @@ class VoucherListAPiView(BusinessMixin, APIView):
                 "expired_vouchers_count":exipred_vouchers_count,
                 "used_vouchers_count":used_vouchers_count,
             }
+            gifts = BusinessPointGifts.objects.filter(business=self.business,vouchers__isnull=False).distinct().values("pk","title")
 
-        return Response(data={"vouchers": vouchers_data,"counts":counts}, status=status.HTTP_200_OK)
+
+        return Response(data={"vouchers": vouchers_data,"counts":counts, "gifts":gifts}, status=status.HTTP_200_OK)
 
 class VoucherDeleteAPiView(BusinessMixin, APIView):
     def post(self, request, pk):
@@ -340,7 +357,7 @@ class LeadPointsVouchersListView(BusinessMixin,APIView):
         except LeadPoints.DoesNotExist:
             return Response(status=status.HTTP_404_NOT_FOUND)
 
-        vouchers_data = lead_point.vouchers.all().values("used","used_at","valid_to","valid_from","earned_at","gift__title","gift__pk","pk")
+        vouchers_data = lead_point.vouchers.all().order_by( "-earned_at").values("used","used_at","valid_to","valid_from","earned_at","gift__title","gift__pk","pk")
         for voucher in vouchers_data:
             voucher['gift']={
                 "title":voucher['gift__title'],

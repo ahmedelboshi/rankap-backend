@@ -1,6 +1,6 @@
 from django.urls import path
 from .auth_views import RegisterView, LoginView,RequestOTPView, VerifyOTPView,ChangePasswordView
-from .views import (GiftAPIView,GiftUpdateAPIView,
+from .views import (GiftAPIView,GiftDetailUpdateAPIView,
                     PointRequestCreate,
                     VoucherListAPiView,VoucherMarkAsUsed,VoucherRedeem,
                     LeadPointsListView,LeadPointsVouchersListView)
@@ -16,7 +16,7 @@ auth_urls = [
 
 marketing_urls = [
     path("gifts/", GiftAPIView.as_view(), name="gifts-list"),
-    path("gifts/<uuid:pk>/",GiftUpdateAPIView.as_view(), name="gifts_update"),
+    path("gifts/<uuid:pk>/",GiftDetailUpdateAPIView.as_view(), name="gifts_update"),
     path("vouchers/",VoucherListAPiView.as_view(), name="vouchers"),
     # path("vouchers/<uuid:pk>/",VoucherDeleteAPiView.as_view(), name="voucher-delete"),
     path("vouchers/mark-used/<uuid:pk>/",VoucherMarkAsUsed.as_view(), name="voucher-mark-used"),

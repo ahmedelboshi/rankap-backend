@@ -192,3 +192,21 @@ def generate_voucher_redeem_code2(business):
         
         if not Voucher.objects.filter(redeem_code=redeem_code,lead_point__business=business):
             return redeem_code
+        
+# class Offer(models.Model):
+#     title = models.CharField(_("title"), max_length=100)
+#     description = models.TextField(_("description"))
+#     image = models.ImageField(_("image"), upload_to="offers/")
+#     business = models.ForeignKey("business.Business", related_name="offers", on_delete=models.CASCADE, verbose_name=_("business"))
+#     price_before = models.PositiveSmallIntegerField(_("price before"))
+#     price_after = models.PositiveSmallIntegerField(_("price after"))
+
+#     valid_from = models.DateTimeField(_("valid from"), auto_now=False, auto_now_add=False)
+#     valid_to = models.DateTimeField(_("valid to"), auto_now=False, auto_now_add=False)
+
+#     created_at = models.DateTimeField(_("created at"), auto_now_add=True)
+#     updated_at = models.DateTimeField(_("updated at"), auto_now=True)
+
+#     class Meta:
+#         verbose_name = _("Offer")
+#         verbose_name_plural = _("Offers")
