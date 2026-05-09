@@ -1,10 +1,12 @@
 # views.py
 
 from rest_framework.views import APIView
+from drf_spectacular.utils import extend_schema
 from rest_framework.response import Response
 from rest_framework import status
+from rest_framework import serializers
 from marketing.models import LeadPoints, BusinessPointGifts, TransactionLogs
-from .serializers import BusinessPointGiftsSerializer
+from .serializers import BusinessPointGiftsSerializer, PosEmptySerializer
 from django.db import transaction
 from business.models import Pos
 from .utils import create_jwt_token  # Assuming utils.py contains JWT utility functions
@@ -87,6 +89,7 @@ class JWTAuthenticationMixin(APIView):
 
 
 class POSLoginView(APIView):
+    serializer_class = PosEmptySerializer
 
     def post(self, request):
 
@@ -116,6 +119,8 @@ class POSLoginView(APIView):
 
 
 class GetClientView(JWTAuthenticationMixin):
+    serializer_class = PosEmptySerializer
+
     def post(self, request):
         name = request.data.get("name", "").strip()
         phone_digits = request.data.get("phone_digits", "").strip()
@@ -152,6 +157,9 @@ class GetClientView(JWTAuthenticationMixin):
 
 
 class GetGiftsView(JWTAuthenticationMixin):
+    serializer_class = BusinessPointGiftsSerializer
+
+    @extend_schema(operation_id="pos_gifts_list")
     def post(self, request):
         client_id = request.data.get("client_id")
 
@@ -181,7 +189,10 @@ class GetGiftsView(JWTAuthenticationMixin):
 
 
 class RedeemGiftView(JWTAuthenticationMixin):
+    serializer_class = PosEmptySerializer
+
     @transaction.atomic
+    @extend_schema(operation_id="pos_gifts_redeem")
     def post(self, request, client_id):
         gift_id = request.data.get("gift_id")
 

@@ -4,6 +4,7 @@ from django.shortcuts import get_object_or_404
 from django.utils.translation import gettext_lazy as _
 from django.utils import timezone
 from rest_framework.views import APIView
+from drf_spectacular.utils import extend_schema
 from rest_framework.response import Response
 from rest_framework.exceptions import PermissionDenied
 from rest_framework import status
@@ -17,15 +18,12 @@ from .serializers import (
     GiftCreateSerializer,
     GiftUpdateSerializer,
     PointRequestCreateSerializer,
-    serializers,
+    BusinessAdminEmptySerializer,
 )
 
-
-CLOUD_NAME = settings.CLOUDINARY_STORAGE["CLOUD_NAME"]
-
-
 def get_image_url(image_path):
-    return f"https://res.cloudinary.com/{CLOUD_NAME}/raw/upload/v1/{image_path}"
+    # return image_path
+    return f"{settings.MEDIA_FULL_URL}/{image_path}"
 
 
 DRF_TO_HTML_INPUT_TYPE = {
@@ -87,6 +85,8 @@ class BusinessMixin:
 
 
 class GiftAPIView(BusinessMixin, APIView):
+    serializer_class = GiftCreateSerializer
+
     def options(self, request, *args, **kwargs):
         if self.metadata_class is None:
             return self.http_method_not_allowed(request, *args, **kwargs)
@@ -94,6 +94,7 @@ class GiftAPIView(BusinessMixin, APIView):
         data["fields"] = get_serializer_schema(GiftCreateSerializer)
         return Response(data, status=status.HTTP_200_OK)
 
+    @extend_schema(operation_id="business_gifts_list")
     def get(self, request):
         self.get_business(request)
         gifts = BusinessPointGifts.objects.filter(business=self.business)
@@ -120,12 +121,13 @@ class GiftAPIView(BusinessMixin, APIView):
 
         return Response(data={"gifts": n_gifts}, status=status.HTTP_200_OK)
 
+    @extend_schema(operation_id="business_gifts_create")
     def post(self, request):
         self.get_business(request)
-        serilaizer = GiftCreateSerializer(data=request.data)
-        serilaizer.is_valid(raise_exception=True)
+        serializer = GiftCreateSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
         # business=Business.objects.get(self.business)
-        new_gift = serilaizer.save(business=Business.objects.get(pk=self.business))
+        new_gift = serializer.save(business=Business.objects.get(pk=self.business))
 
         return Response(
             data={
@@ -142,6 +144,9 @@ class GiftAPIView(BusinessMixin, APIView):
         )
 
 class GiftDetailUpdateAPIView(GiftAPIView):
+    serializer_class = GiftUpdateSerializer
+
+    @extend_schema(operation_id="business_gifts_retrieve")
     def get(self, request, pk):
         self.get_business(request)
         gift = get_object_or_404(BusinessPointGifts, business=self.business, pk=pk)
@@ -160,12 +165,13 @@ class GiftDetailUpdateAPIView(GiftAPIView):
             status=status.HTTP_202_ACCEPTED,
         )
 
+    @extend_schema(operation_id="business_gifts_update")
     def post(self, request, pk):
         self.get_business(request)
         gift = get_object_or_404(BusinessPointGifts, business=self.business, pk=pk)
-        serilaizer = GiftUpdateSerializer(data=request.data, instance=gift)
-        serilaizer.is_valid(raise_exception=True)
-        updated_gift = serilaizer.save()
+        serializer = GiftUpdateSerializer(data=request.data, instance=gift)
+        serializer.is_valid(raise_exception=True)
+        updated_gift = serializer.save()
         return Response(
             data={
                 "title": updated_gift.title,
@@ -181,8 +187,17 @@ class GiftDetailUpdateAPIView(GiftAPIView):
         )
 
 
+    @extend_schema(operation_id="business_gifts_delete")
+    def delete(self,request,pk):
+        self.get_business(request)
+        gift = get_object_or_404(BusinessPointGifts, business=self.business, pk=pk)
+
+        gift.delete()
+        return Response(status=status.HTTP_204_NO_CONTENT)
 
 class PointRequestCreate(BusinessMixin, APIView):
+    serializer_class = PointRequestCreateSerializer
+
     def post(self, request):
         self.get_business(request)
         serializer = PointRequestCreateSerializer(data=request.data)
@@ -203,6 +218,8 @@ class PointRequestCreate(BusinessMixin, APIView):
         )
 
 class VoucherListAPiView(BusinessMixin, APIView):
+    serializer_class = BusinessAdminEmptySerializer
+
     def get(self, request):
         self.get_business(request)
         vouchers = (
@@ -259,6 +276,8 @@ class VoucherListAPiView(BusinessMixin, APIView):
         return Response(data={"vouchers": vouchers_data,"counts":counts, "gifts":gifts}, status=status.HTTP_200_OK)
 
 class VoucherDeleteAPiView(BusinessMixin, APIView):
+    serializer_class = BusinessAdminEmptySerializer
+
     def post(self, request, pk):
         # TODO add notification to history
         self.get_business(request)
@@ -268,6 +287,8 @@ class VoucherDeleteAPiView(BusinessMixin, APIView):
     
 
 class VoucherMarkAsUsed(BusinessMixin, APIView):
+    serializer_class = BusinessAdminEmptySerializer
+
     def post(self, request, pk):
         self.get_business(request)
         voucher = get_object_or_404(Voucher, lead_point__business=self.business, pk=pk)
@@ -277,6 +298,8 @@ class VoucherMarkAsUsed(BusinessMixin, APIView):
         return Response(status=status.HTTP_200_OK)
     
 class VoucherRedeem(BusinessMixin, APIView):
+    serializer_class = BusinessAdminEmptySerializer
+
     def post(self,request):
         redeem_code = request.data.get("redeem_code")
         if not redeem_code:
@@ -325,6 +348,8 @@ class VoucherRedeem(BusinessMixin, APIView):
 
 
 class LeadPointsListView(BusinessMixin,APIView):
+    serializer_class = BusinessAdminEmptySerializer
+
     def get(self,request):
         self.get_business(request)
         leads=LeadPoints.objects.filter(business=self.business).values("pk","lead__user__name","lead__user__phone","points","add_at")
@@ -350,6 +375,8 @@ class LeadPointsListView(BusinessMixin,APIView):
     
 
 class LeadPointsVouchersListView(BusinessMixin,APIView):
+    serializer_class = BusinessAdminEmptySerializer
+
     def get(self,request,pk):
         self.get_business(request)
         try:

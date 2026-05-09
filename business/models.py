@@ -20,8 +20,8 @@ class Business(models.Model):
     title = models.CharField(_("Title"), max_length=100, null=True, blank=True)
     description = models.TextField(_("Description"), null=True, blank=True)
 
-    logo = models.ImageField(_("logo"), upload_to="media/business/logos",null=True,storage=RawMediaCloudinaryStorage())
-
+    logo = models.ImageField(_("logo"), upload_to="media/business/logos",null=True)
+    hero_image = models.ImageField(_("hero image"), upload_to="media/business/hero-images",null=True)
     add_at = models.DateTimeField(_("Added At"), auto_now_add=True)
     updated_at = models.DateTimeField(_("Updated At"), auto_now=True)
     active = models.BooleanField(_("is active"),default=True)
@@ -31,8 +31,6 @@ class Business(models.Model):
     class Meta:
         verbose_name = _("Business")
         verbose_name_plural = _("Businesses")
-
-
 
     def save(self, *args, **kwargs):
         if not self.slug:
@@ -50,6 +48,7 @@ def generate_business_slug(title):
         counter += 1
     return slug
 class Pos(models.Model):
+    id = models.UUIDField(primary_key=True, default=uuid4, editable=False)
     business = models.ForeignKey(Business, related_name="pos", verbose_name=_("Business"), on_delete=models.CASCADE)
     username = models.CharField(_("username"), max_length=50)
     password = models.CharField(_("password"), max_length=128)  # Increase max length to store hashed password
@@ -85,3 +84,16 @@ def generate_slug():
     for b in Business.objects.all():
         base_slug=slugify(b.title)
         
+class Branch(models.Model):
+    id = models.UUIDField(primary_key=True, default=uuid4, editable=False)
+    business = models.ForeignKey(Business, related_name="branches", verbose_name=_("Business"), on_delete=models.CASCADE)
+    name = models.CharField(_("Branch Name"), max_length=100)
+    slug = models.SlugField(_("Branch Slug"), max_length=100)
+    address = models.TextField(_("Branch Address"), null=True, blank=True)
+    active = models.BooleanField(_("Is Active"), default=True)
+    class Meta:
+        verbose_name = _("Branch")
+        verbose_name_plural = _("Branches")
+
+    def __str__(self):
+        return f"{self.business.title} - {self.name}"

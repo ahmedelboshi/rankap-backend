@@ -18,4 +18,10 @@ class LeadPointsSerializer(serializers.ModelSerializer):
 class BusinessPointGiftsSerializer(serializers.ModelSerializer):
     class Meta:
         model = BusinessPointGifts
-        fields = ['id', 'title', 'description', 'points_count']
+        fields = ['uuid', 'title', 'description', 'points_count']
+        ref_name = "PosBusinessPointGifts"
+
+
+class PosEmptySerializer(serializers.Serializer):
+    class Meta:
+        ref_name = "PosEmpty"

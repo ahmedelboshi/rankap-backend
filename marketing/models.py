@@ -89,7 +89,7 @@ class BusinessPointGifts(models.Model):
     description = models.TextField(_("Description"))
     business = models.ForeignKey("business.Business", related_name="gifts", on_delete=models.CASCADE, verbose_name=_("Business"))
 
-    image = models.ImageField(_("gift image"), upload_to="gifts/" ,storage=RawMediaCloudinaryStorage())
+    image = models.ImageField(_("gift image"), upload_to="gifts/" )
     
     active = models.BooleanField(_("Active"),default=True)
     created = models.DateTimeField(_("Create"), auto_now=False, auto_now_add=True)

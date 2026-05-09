@@ -69,6 +69,7 @@ class CustomUser(AbstractBaseUser, PermissionsMixin):
 
 
 class OTP(models.Model):
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     phone_number = models.CharField(max_length=15, unique=True)
     salt = models.CharField(_("salt"), max_length=50)
     hashed_otp = models.CharField(max_length=128)
@@ -86,6 +87,7 @@ class OTP(models.Model):
         self.save()
 
 class UserPasswordChangeToken(models.Model):
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     user = models.ForeignKey(CustomUser, on_delete=models.CASCADE)
     token = models.UUIDField( unique=True,editable=False,default=uuid.uuid4)
     created_at = models.DateTimeField(auto_now_add=True)

@@ -39,6 +39,8 @@ class BusinessRegisterSerializer(serializers.Serializer):
 
 
 class LoginSerializer(serializers.Serializer):
+    class Meta:
+        ref_name = "BusinessLogin"
     phone = serializers.CharField()
     password = serializers.CharField()
 
@@ -64,3 +66,8 @@ class PointRequestCreateSerializer(serializers.ModelSerializer):
     class Meta:
         model = PointsRequest
         fields = ["valid_from","valid_to","points","comment"]
+
+
+class BusinessAdminEmptySerializer(serializers.Serializer):
+    class Meta:
+        ref_name = "BusinessAdminEmpty"

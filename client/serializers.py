@@ -1,8 +1,10 @@
 from rest_framework import serializers
+from typing import Optional
 from django.contrib.auth import get_user_model
 from django.contrib.auth import authenticate
 from marketing.models import *
 from business.models import Business
+from shop.models import ClientShippingAddress, Order
 from django.db import transaction
 from django.utils.translation import gettext_lazy as _
 
@@ -46,6 +48,8 @@ class RegisterSerializer(serializers.ModelSerializer):
 
 
 class LoginSerializer(serializers.Serializer):
+    class Meta:
+        ref_name = "ClientLogin"
     phone = serializers.CharField()
     password = serializers.CharField()
 
@@ -59,7 +63,7 @@ class LoginSerializer(serializers.Serializer):
 class BusinessLeadPointSerializer(serializers.ModelSerializer):
     logo_url = serializers.SerializerMethodField()
 
-    def get_logo_url(self, obj):
+    def get_logo_url(self, obj) -> Optional[str]:
         if obj.logo:
             return obj.logo.url
         return None
@@ -84,10 +88,14 @@ class BusinessPointGiftsSerializer(serializers.ModelSerializer):
         if obj.image:
             return obj.image.url
         return None
-
+    def get_image_url(self, obj) -> Optional[str]:
+        if obj.image:
+            return obj.image.url
+        return None
     class Meta:
         model = BusinessPointGifts
         fields = ["pk","title", "description", "points_count", "image_url"]
+        ref_name = "ClientBusinessPointGifts"
 
 
 class VoucherSerializer(serializers.ModelSerializer):
@@ -96,3 +104,45 @@ class VoucherSerializer(serializers.ModelSerializer):
     class Meta:
         model = Voucher
         fields = ["pk","redeem_code", "valid_from", "valid_to", "gift"]
+
+
+class ClientShippingAddressSerializer(serializers.ModelSerializer):
+    id = serializers.UUIDField(read_only=True)
+
+    class Meta:
+        model = ClientShippingAddress
+        fields = ["id", "address", "created_at", "last_use_at"]
+        read_only_fields = ["id", "created_at", "last_use_at"]
+
+
+class OrderSerializer(serializers.ModelSerializer):
+    id = serializers.UUIDField(read_only=True)
+    address = ClientShippingAddressSerializer(read_only=True)
+    total_price = serializers.SerializerMethodField()
+
+    def get_total_price(self, obj):
+        return str(obj.total_price)
+
+    class Meta:
+        model = Order
+        fields = ["id", "order_type", "branch", "client", "order_details", "cost_details", "total_price", "created_at", "address", "status", "notes"]
+        read_only_fields = ["id", "created_at", "client"]
+
+
+class OrderItemSerializer(serializers.Serializer):
+    branch_product_id = serializers.UUIDField()
+    quantity = serializers.IntegerField(min_value=1, default=1)
+
+
+class OrderCreateSerializer(serializers.Serializer):
+    branch_pk = serializers.UUIDField()
+    items = OrderItemSerializer(many=True)
+    order_type = serializers.ChoiceField(choices=(('delivery', 'Delivery'), ('pickup', 'Pickup')), default='pickup')
+    total_price = serializers.DecimalField(max_digits=10, decimal_places=2, required=False)
+    shipping_address = serializers.JSONField(required=False)
+    notes = serializers.CharField(required=False, allow_blank=True)
+
+    def validate_items(self, value):
+        if not value:
+            raise serializers.ValidationError(_("Items list cannot be empty"))
+        return value

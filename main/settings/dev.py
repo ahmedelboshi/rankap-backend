@@ -30,5 +30,8 @@ CLOUDINARY_STORAGE= {
     'API_KEY': os.environ.get('CLOUDINARY_API_KEY', "279278452935767"),
     'API_SECRET': os.environ.get('CLOUDINARY_API_SECRET', "cLrQA56Rxuy5EZvkykHVdF7bTRg")
 }
-MEDIA_URL = '/media/'  # or any prefix you choose
-DEFAULT_FILE_STORAGE = 'cloudinary_storage.storage.MediaCloudinaryStorage'
+MEDIA_URL = 'media/'  # or any prefix you choose
+# DEFAULT_FILE_STORAGE = 'cloudinary_storage.storage.MediaCloudinaryStorage'
+
+MEDIA_FULL_URL = "http://127.0.0.1:8000"
+MEDIA_ROOT = os.path.join(BASE_DIR,"media")

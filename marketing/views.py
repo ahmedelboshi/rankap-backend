@@ -23,6 +23,8 @@ class LeadSerializer(serializers.Serializer):
     phone = serializers.CharField(max_length=20)
 
 class CreateLeadAPIView(APIView):
+    serializer_class = LeadSerializer
+
     def post(self,request):
         serializer = LeadSerializer(data=request.data)
         if serializer.is_valid():
@@ -33,6 +35,8 @@ class CreateLeadAPIView(APIView):
                 lead = Lead.objects.create(phone=serializer.data['phone'],name=serializer.data['name'])
             return Response(status=status.HTTP_201_CREATED)
 class CheckLeadExists(APIView):
+    serializer_class = RedeemPintsSerializer
+
     def post(self,request):
         phone = request.data.get('phone')
         # Todo validate phone
@@ -45,6 +49,8 @@ class CheckLeadExists(APIView):
             return Response(status=status.HTTP_202_ACCEPTED)
 
 class RedeemPointsAPIView(APIView):
+    serializer_class = RedeemPintsSerializer
+
     def post(self,request,uuid):
         serializer = RedeemPintsSerializer(data=request.data)
         if serializer.is_valid():

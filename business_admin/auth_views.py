@@ -9,11 +9,14 @@ from django.contrib.auth.hashers import check_password
 from django.utils.timezone import now
 from django.db import transaction
 
+from drf_spectacular.utils import extend_schema, OpenApiParameter, OpenApiTypes, OpenApiResponse, OpenApiExample
+from rest_framework import serializers as drf_serializers
+
 from uuid import uuid4
 
 from accounts.models import OTP,UserPasswordChangeToken
 from accounts.utils import *
-from .serializers import BusinessRegisterSerializer, LoginSerializer
+from .serializers import BusinessRegisterSerializer, LoginSerializer, BusinessAdminEmptySerializer
 
 
 User = get_user_model()
@@ -35,7 +38,47 @@ def get_tokens_for_user(user, business):
     }
 
 
+@extend_schema(
+    summary="Business Admin Registration",
+    description="Register a new business admin and create an associated business.",
+    request=BusinessRegisterSerializer,
+    responses={
+        201: OpenApiResponse(description="Business registered successfully"),
+        400: OpenApiResponse(description="Validation error")
+    },
+    tags=["Business Admin Auth"],
+    examples=[
+        OpenApiExample(
+            'BusinessRegisterRequest',
+            summary='Example business registration request',
+            value={
+                "name": "Ahmed",
+                "phone": "+201234567890",
+                "email": "ahmed@example.com",
+                "password": "Secret123!",
+                "confirm_password": "Secret123!",
+                "business_title": "Ahmed Bakery",
+                "business_description": "Local bakery"
+            },
+            request_only=True,
+        ),
+        OpenApiExample(
+            'BusinessRegisterResponse',
+            summary='Successful registration response',
+            value={
+                "token": "<jwt>",
+                "refresh_token": "<refresh>",
+                "user": {"name": "Ahmed", "phone": "+201234567890", "pk": 1},
+                "business": {"title": "Ahmed Bakery", "description": "Local bakery", "pk": 1, "slug": "ahmed-bakery"}
+            },
+            response_only=True,
+            status_codes=["201"],
+        ),
+    ]
+)
 class RegisterView(APIView):
+    serializer_class = BusinessRegisterSerializer
+
     @transaction.atomic
     def post(self, request):
         serializer = BusinessRegisterSerializer(data=request.data)
@@ -58,6 +101,12 @@ class RegisterView(APIView):
                     "token": tokens["access"],
                     "refresh_token": tokens["refresh"],
                     "user": {"name": user.name, "phone": user.phone, "pk": user.pk},
+                    "business": {
+                        "title": business.title,
+                        "description": business.description,
+                        "pk": business.pk,
+                        "slug": business.slug,
+                    }
                 },
                 status=status.HTTP_201_CREATED,
             )
@@ -65,6 +114,35 @@ class RegisterView(APIView):
 
 
 class LoginView(APIView):
+    @extend_schema(
+        summary="Business Admin Login",
+        request=LoginSerializer,
+        responses={
+            200: OpenApiResponse(description="Login successful with tokens and business info"),
+            401: OpenApiResponse(description="Invalid credentials")
+        },
+        tags=["Business Admin Auth"],
+        examples=[
+            OpenApiExample(
+                'BusinessLoginRequest',
+                summary='Login request example',
+                value={"phone": "+201234567890", "password": "Secret123!"},
+                request_only=True,
+            ),
+            OpenApiExample(
+                'BusinessLoginResponse',
+                summary='Successful login response',
+                value={
+                    "token": "<jwt>",
+                    "refresh_token": "<refresh>",
+                    "user": {"name": "Ahmed", "phone": "+201234567890"},
+                    "business": {"title": "Ahmed Bakery", "description": "Local bakery", "pk": 1}
+                },
+                response_only=True,
+                status_codes=["200"],
+            ),
+        ],
+    )
     def post(self, request):
         serializer = LoginSerializer(data=request.data)
         if serializer.is_valid():
@@ -94,6 +172,8 @@ class LoginView(APIView):
 
 
 class RequestOTPView(APIView):
+    serializer_class = BusinessAdminEmptySerializer
+
     def post(self, request):
         phone_number = request.data.get("phone_number")
         if not phone_number:
@@ -132,6 +212,8 @@ class RequestOTPView(APIView):
 
 
 class VerifyOTPView(APIView):
+    serializer_class = BusinessAdminEmptySerializer
+
     def post(self, request):
         phone_number = request.data.get("phone_number")
         otp = request.data.get("otp")
@@ -184,6 +266,26 @@ class VerifyOTPView(APIView):
         )
 
 class ChangePasswordView(APIView):
+    @extend_schema(
+        summary="Reset employee password",
+        description="Reset password using a valid change token acquired from OTP verification.",
+        request={
+            "application/json": {
+                "type": "object",
+                "properties": {
+                    "token": {"type": "string", "format": "uuid"},
+                    "new_password": {"type": "string", "minLength": 8, "maxLength": 100},
+                    "confirm_new_password": {"type": "string"}
+                },
+                "required": ["token", "new_password", "confirm_new_password"]
+            }
+        },
+        responses={
+            200: OpenApiResponse(description="Password changed successfully"),
+            400: OpenApiResponse(description="Invalid token, mismatch, or weak password")
+        },
+        tags=["Business Admin Auth"]
+    )
     def post(self, request):
         token = request.data.get("token")
         new_password = request.data.get("new_password")

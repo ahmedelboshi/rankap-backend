@@ -3,7 +3,7 @@ from rest_framework_simplejwt.views import (
 )
 from django.urls import path
 from .auth_views import RegisterView, LoginView
-from .marketing_views import LeadPointsListView,LeadPointDetailView,ClaimGiftView,RedeemPointsAPIView,VoucherListAPIView,BusinessDetailView
+from .marketing_views import LeadPointsListView,LeadPointDetailView,ClaimGiftView,RedeemPointsAPIView,VoucherListAPIView,BusinessDetailView,OrderCreateView,ShippingAddressViewSet
 
 
 marketing_urls=[
@@ -13,6 +13,7 @@ marketing_urls=[
     path("voucher/claim/<slug:business_slug>/<uuid:gift_pk>/",ClaimGiftView.as_view(),name="claim-gift"),
     path("redeem/",RedeemPointsAPIView.as_view(),name="redeem-code"),
     path("business/<slug:slug>/",BusinessDetailView.as_view(),name="business-detail"),
+    path("orders/create/", OrderCreateView.as_view(), name="order-create"),
 ]
 
 urlpatterns = [
@@ -22,3 +23,7 @@ urlpatterns = [
 ]
 
 urlpatterns+=marketing_urls
+from rest_framework.routers import DefaultRouter
+router = DefaultRouter()
+router.register(r'shipping-addresses', ShippingAddressViewSet, basename='shipping-address')
+urlpatterns += router.urls
